@@ -3,7 +3,6 @@ import { createFlatsApp } from "@apps/flats";
 import { flatsMigrations } from "@apps/flats/migrations";
 import { createLiftsApp } from "@apps/lifts";
 import { liftsMigrations } from "@apps/lifts/migrations";
-import { createMoneyApp } from "@apps/money";
 import { moneyMigrations } from "@apps/money/migrations";
 import { createNotesApp } from "@apps/notes";
 import { notesMigrations } from "@apps/notes/migrations";
@@ -23,13 +22,7 @@ export const appMigrations: readonly AppMigrations[] = [
 ];
 
 export const createApps = (context: AppContext): readonly AppModule[] => {
-  const apps = [
-    createFlatsApp(context),
-    createLiftsApp(context),
-    createMoneyApp(context),
-    createNotesApp(context),
-    createTasksApp(context),
-  ];
+  const apps = [createFlatsApp(context), createLiftsApp(context), createNotesApp(context), createTasksApp(context)];
   return [
     ...apps,
     createStatusApp(context, {
