@@ -207,6 +207,17 @@ describe("schedules", () => {
     expect(seen).toHaveLength(2);
   });
 
+  test("checking a schedule that is not due leaves its row unlocked", async () => {
+    const { job } = recordingJob();
+    const schedule = defineSchedule({ name: uniqueName(), everyMs, job, payload: { value: 1 } });
+    const now = new Date();
+    await enqueueDueSchedules(db, [schedule], now);
+    await enqueueDueSchedules(db, [schedule], now);
+
+    const [row] = await sql`select xmax::text from jobs.schedules where name = ${schedule.name}`;
+    expect(row).toEqual({ xmax: "0" });
+  });
+
   test("concurrent schedulers enqueue a slot once between them", async () => {
     const { job } = recordingJob();
     const schedule = defineSchedule({ name: uniqueName(), everyMs, job, payload: { value: 1 } });

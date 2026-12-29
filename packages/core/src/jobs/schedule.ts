@@ -41,15 +41,23 @@ export const slotRunAt = (schedule: Schedule, slot: number): Date => {
   return new Date(slot * schedule.everyMs + jitter);
 };
 
-/** Enqueues the current slot of every schedule that has not enqueued it yet; returns the names that did. */
+/**
+ * Enqueues the current slot of every schedule that has not enqueued it yet; returns the names that did. Schedules are
+ * read before they are claimed because the claim locks its row even when the slot is taken, and committing a lock
+ * writes to disk: on every idle tick, for every schedule.
+ */
 export const enqueueDueSchedules = async (
   db: JobsDatabase,
   due: readonly Schedule[],
   now: Date,
 ): Promise<readonly string[]> => {
+  const lastSlots = new Map((await db.select().from(schedules)).map(({ name, lastSlot }) => [name, lastSlot]));
   const enqueued: string[] = [];
   for (const schedule of due) {
     const slot = scheduleSlot(schedule, now);
+    if ((lastSlots.get(schedule.name) ?? -Infinity) >= slot) {
+      continue;
+    }
     const claimed = await db.transaction(async (tx) => {
       const rows = await tx
         .insert(schedules)
