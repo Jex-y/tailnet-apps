@@ -147,10 +147,10 @@ const refreshStreets = async (tx: StreetsTx, streetIds: readonly number[]) => {
       const cell = lat === null || lon === null ? null : CELLS.cellOf([lat, lon]);
       return cell === null ? [] : [sql`(${id}::int, ${cell}::int)`];
     });
-    if (cells.length > 0) {
+    for (const batch of chunks(cells)) {
       await tx.execute(sql`
         update streets.streets s set cell = v.cell
-        from (values ${sql.join(cells, sql`, `)}) as v(id, cell)
+        from (values ${sql.join(batch, sql`, `)}) as v(id, cell)
         where s.id = v.id
       `);
     }
