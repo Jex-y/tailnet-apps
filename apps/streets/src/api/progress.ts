@@ -5,10 +5,22 @@ import type { StreetsTx } from "./db";
 import { nodeHits, nodes } from "./schema";
 
 /** Rows per multi-row statement, well inside Postgres' 65,535 bind parameters. */
-export const BATCH = 1_000;
+const MAX_BATCH = 1_024;
 
-export const chunks = <T>(items: readonly T[], size = BATCH): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
+/**
+ * Splits items into batches whose sizes are powers of two. Every batch size is its own prepared statement, which its
+ * connection keeps in memory for good, so arbitrary sizes would grow a long-lived worker's connections without bound.
+ */
+export const chunks = <T>(items: readonly T[]): T[][] => {
+  const batches: T[][] = [];
+  let start = 0;
+  while (start < items.length) {
+    const size = Math.min(MAX_BATCH, 2 ** Math.floor(Math.log2(items.length - start)));
+    batches.push(items.slice(start, start + size));
+    start += size;
+  }
+  return batches;
+};
 
 export type Completion = { readonly login: string; readonly streetId: number };
 
