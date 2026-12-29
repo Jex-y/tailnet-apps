@@ -1,6 +1,9 @@
 # Baked into the image at /stack and run from $APP_DIR/releases/<sha>/ on the host by deploy/deploy.sh, which
 # sets APP_IMAGE and APP_TAG. Settings and secrets come from $APP_DIR/.env (see deploy/.env.example), symlinked
 # into each release. Postgres and Garage keep their data under $APP_DIR/data, which the deploy script creates.
+#
+# Docker saves every health check's result to disk, and on Btrfs each save forces a full commit, so checks run once a
+# minute: at every ten seconds they were the host's main source of disk writes.
 name: tailnet-apps
 
 x-runtime-env: &runtime-env
@@ -65,9 +68,9 @@ services:
       - ./serve.json:/stack/serve.json:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9002/healthz"]
-      interval: 10s
+      interval: 60s
       timeout: 3s
-      retries: 6
+      retries: 3
       start_period: 20s
 
   # A second device, `apps-mcp`, funnelling its port 443 to the internet: claude.ai only connects to 443, and
@@ -94,9 +97,9 @@ services:
       - ./serve-mcp.json:/stack/serve-mcp.json:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9003/healthz"]
-      interval: 10s
+      interval: 60s
       timeout: 3s
-      retries: 6
+      retries: 3
       start_period: 20s
 
   postgres:
@@ -112,9 +115,9 @@ services:
     shm_size: 128mb
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
+      interval: 60s
       timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 30s
 
   # FROM scratch: no shell for a healthcheck, so dependants only wait for it to start.
@@ -152,7 +155,7 @@ services:
     mem_limit: 256m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
-      interval: 10s
+      interval: 60s
       timeout: 3s
       retries: 3
       start_period: 10s
@@ -176,7 +179,7 @@ services:
     stop_grace_period: 90s
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/healthz"]
-      interval: 15s
+      interval: 60s
       timeout: 3s
       retries: 3
       start_period: 10s
