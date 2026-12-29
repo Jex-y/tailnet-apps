@@ -10,7 +10,7 @@ request carries the viewer's tailnet login, so there are no accounts or password
 | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | [`flats`](apps/flats)    | Watches Rightmove saved searches, triages new listings by swiping, and times commutes with the TfL API |
 | [`lifts`](apps/lifts)    | A strength training log with estimated maxes and rep records, which works without a connection        |
-| [`money`](apps/money)    | Net worth over time, bank transactions split into tagged line items, and investment holdings          |
+| [`money`](apps/money)    | Net worth over time, bank transactions split into tagged line items, and investment holdings (disabled: not in `createApps`) |
 | [`streets`](apps/streets) | Tracks progress towards running every street in London, from Strava runs matched to OpenStreetMap (disabled: not in `createApps`) |
 | [`tasks`](apps/tasks)    | A personal to-do list with dependencies, a board and a critical-path timeline                         |
 | [`status`](apps/status)  | Health of the stack: services, job queue, schedules and recent failures                               |
