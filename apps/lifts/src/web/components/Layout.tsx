@@ -3,6 +3,7 @@ import { useStore } from "../hooks/useStore";
 import { useSyncStatus } from "../hooks/useSyncStatus";
 import { Icon, type IconName } from "./Icon";
 import { NavLink } from "./NavLink";
+import { SyncChip } from "./SyncStatus";
 
 type Section = { readonly href: string; readonly label: string; readonly icon: IconName };
 
@@ -12,38 +13,6 @@ const SECTIONS: readonly Section[] = [
   { href: "/history", label: "History", icon: "history" },
   { href: "/exercises", label: "Exercises", icon: "exercises" },
 ];
-
-/** Why changes made here cannot wait for a connection, where they cannot. */
-const LIMITS = {
-  device: null,
-  none: "This browser cannot keep the log on the device, so changes need a connection.",
-  "other-tab": "The log is open in another tab, so changes made in this one need a connection.",
-} as const;
-
-/**
- * Sits in the header, where nothing moves when it changes: quiet while everything is on the server, a count while
- * changes wait to be sent, and a standing word where the device cannot hold them at all.
- */
-const SyncChip = () => {
-  const { pending, durability } = useSyncStatus();
-  const limit = LIMITS[durability];
-
-  if (limit !== null) {
-    return (
-      <span className="sync limited" role="status" title={limit}>
-        <span className="sync-dot" aria-hidden="true" />
-        Online only
-        <span className="visually-hidden">{limit}</span>
-      </span>
-    );
-  }
-  return (
-    <span className={pending > 0 ? "sync waiting" : "sync"} role="status">
-      <span className="sync-dot" aria-hidden="true" />
-      {pending > 0 ? `${pending} to sync` : <span className="visually-hidden">Everything is synced</span>}
-    </span>
-  );
-};
 
 /** Laid over the page rather than in it, so it comes and goes without moving what is being tapped. */
 const Refusal = () => {

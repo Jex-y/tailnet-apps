@@ -4,7 +4,7 @@ import { type EntryDetail, nextPosition, type WorkoutDetail } from "../../../../
 import { useStore } from "../../../hooks/useStore";
 import type { Store } from "../../../lib/store";
 import { localToday } from "../../../utils/format";
-import type { SetValues } from "../utils/plan";
+import { type SetValues, setValues } from "../utils/plan";
 
 type WorkoutFields = Partial<Pick<Workout, "date" | "name" | "notes" | "bodyweightKg" | "finishedAt">>;
 
@@ -119,6 +119,31 @@ const actions = (store: Store) => ({
       }
       store.entries.delete(entry.id);
     });
+  },
+
+  /** Puts back a set just deleted. As a new row, so the change cannot overtake its deletion. */
+  restoreSet: ({ entryId, position, loggedAt, ...set }: LiftSet) => {
+    store.write(() => {
+      store.sets.insert({ id: crypto.randomUUID(), entryId, position, loggedAt, ...setValues(set) });
+    });
+  },
+
+  /** Puts back an exercise just deleted, with its sets, answering the id of its place in the workout. */
+  restoreEntry: ({ workoutId, exerciseId, position, notes, sets }: EntryDetail): string => {
+    const id = crypto.randomUUID();
+    store.write(() => {
+      store.entries.insert({ id, workoutId, exerciseId, position, notes });
+      for (const set of sets) {
+        store.sets.insert({
+          id: crypto.randomUUID(),
+          entryId: id,
+          position: set.position,
+          loggedAt: set.loggedAt,
+          ...setValues(set),
+        });
+      }
+    });
+    return id;
   },
 
   /** Logs a set at a place among the exercise's sets, answering its id. */

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { LoggedSet, WorkoutDetail } from "../../../../log";
 import {
-  doneRows,
+  asLogged,
   firstSet,
   lastSession,
   NO_INTENT,
@@ -11,6 +11,9 @@ import {
   startingPoints,
   valuesOf,
   withChange,
+  withoutRow,
+  withRow,
+  withSet,
 } from "./plan";
 
 const exercise = (id: string) => ({
@@ -185,6 +188,16 @@ describe("plannedFrom", () => {
     ).toEqual(["1: 142.5x5 @8", "2: 142.5x5 @8", "3: 142.5x4 @8"]);
   });
 
+  test("keeps an RPE already typed for a later set", () => {
+    const rows = openRows([], lastTime, NO_INTENT, FIRST);
+    const intent = withChange(rows, NO_INTENT, 3, { rpe: 9.5 });
+    const first = { weightKg: 140, reps: 5, seconds: null, rpe: 8, kind: "work" as const };
+
+    const logged = plannedFrom(openRows([], lastTime, intent, FIRST), intent, 1, first);
+
+    expect(logged.map(({ values }) => values.rpe)).toEqual([8, 8, 9.5]);
+  });
+
   test("leaves warm-ups without an RPE and skips sets already done", () => {
     const rows = openRows([set(60, 5, { kind: "warmup", position: 0 })], lastTime, NO_INTENT, FIRST);
     const warm = plannedFrom(openRows([], lastTime, NO_INTENT, FIRST), NO_INTENT, 0, {
@@ -202,14 +215,98 @@ describe("plannedFrom", () => {
   });
 });
 
-describe("doneRows", () => {
-  test("lists only the sets done, in order, against last session's", () => {
+describe("withoutRow", () => {
+  test("drops a set still to do, leaving the rows below in their places", () => {
+    const rows = openRows([], lastTime, withoutRow(NO_INTENT, 1), FIRST);
+
+    expect(brief(rows)).toEqual(["warm 60x5", "140x5", "140x4"]);
+    expect(rows.map((row) => row.index)).toEqual([0, 2, 3]);
+    expect(rows[1]?.previous).toBe(lastTime[2] ?? null);
+  });
+
+  test("keeps a set deleted from the log from coming back as one to do", () => {
+    expect(brief(openRows([], lastTime, withoutRow(NO_INTENT, 3), FIRST))).toEqual(["warm 60x5", "140x5", "140x5"]);
+  });
+
+  test("can leave an exercise with nothing in it", () => {
+    expect(openRows([], [], withoutRow(NO_INTENT, 0), FIRST)).toEqual([]);
+  });
+
+  test("never hides a set that is logged", () => {
+    expect(brief(openRows([set(150, 3)], [], withoutRow(NO_INTENT, 0), FIRST))).toEqual(["done 150x3"]);
+  });
+});
+
+describe("withRow", () => {
+  test("puts a deleted row back as it was", () => {
+    const typed = { weightKg: 145, reps: 3, seconds: null, rpe: 9, kind: "work" as const };
+
+    const rows = openRows([], lastTime, withRow(withoutRow(NO_INTENT, 2), 2, typed), FIRST);
+
+    expect(brief(rows)).toEqual(["warm 60x5", "140x5", "145x3", "140x4"]);
+    expect(rows[2] && valuesOf(rows[2]).rpe).toBe(9);
+  });
+});
+
+describe("withSet", () => {
+  const add = (logged: readonly LoggedSet[], last: readonly LoggedSet[], intent = NO_INTENT) =>
+    withSet(openRows(logged, last, intent, FIRST), intent, last);
+
+  test("adds a set below the last, repeating it", () => {
+    expect(brief(openRows([], lastTime, add([], lastTime), FIRST))).toEqual([
+      "warm 60x5",
+      "140x5",
+      "140x5",
+      "140x4",
+      "140x4",
+    ]);
+  });
+
+  test("adds one set, not every one deleted, and keeps the gaps above it", () => {
+    const cut = withoutRow(withoutRow(withoutRow(NO_INTENT, 1), 2), 3);
+
+    expect(brief(openRows([], lastTime, add([], lastTime, cut), FIRST))).toEqual(["warm 60x5", "140x5"]);
+    expect(brief(openRows([], lastTime, add([], lastTime, withoutRow(NO_INTENT, 1)), FIRST))).toEqual([
+      "warm 60x5",
+      "140x5",
+      "140x4",
+      "140x4",
+    ]);
+  });
+
+  test("starts afresh where a changed set was deleted", () => {
+    const changed = withChange(openRows([], lastTime, NO_INTENT, FIRST), NO_INTENT, 3, { weightKg: 200 });
+
+    expect(brief(openRows([], lastTime, add([], lastTime, withoutRow(changed, 3)), FIRST)).at(-1)).toBe("140x4");
+  });
+
+  test("gives an exercise emptied of sets its first again", () => {
+    expect(brief(openRows([], [], add([], [], withoutRow(NO_INTENT, 0)), FIRST))).toEqual(["20x5"]);
+  });
+});
+
+describe("asLogged", () => {
+  test("shows only the sets done, in order, each against the set in its place last session", () => {
     const done = [set(145, 5, { position: 2 }), set(60, 5, { position: 0 })];
 
-    const rows = doneRows(done, lastTime);
+    const rows = openRows(done, lastTime, asLogged(done, lastTime), FIRST);
 
     expect(brief(rows)).toEqual(["done 60x5", "done 145x5"]);
-    expect(rows[1]?.previous).toBe(lastTime[1] ?? null);
+    expect(rows[1]?.previous).toBe(lastTime[2] ?? null);
+  });
+
+  test("shows nothing for an exercise with nothing logged", () => {
+    expect(openRows([], lastTime, asLogged([], lastTime), FIRST)).toEqual([]);
+    expect(openRows([], [], asLogged([], []), FIRST)).toEqual([]);
+  });
+
+  test("takes one more set at a time", () => {
+    const done = [set(60, 5, { kind: "warmup", position: 0 }), set(145, 5, { position: 1 })];
+    const intent = asLogged(done, lastTime);
+
+    const more = withSet(openRows(done, lastTime, intent, FIRST), intent, lastTime);
+
+    expect(brief(openRows(done, lastTime, more, FIRST))).toEqual(["done 60x5", "done 145x5", "145x5"]);
   });
 });
 

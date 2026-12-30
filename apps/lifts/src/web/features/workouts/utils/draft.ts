@@ -14,7 +14,7 @@ export const FIELDS = ["weightKg", "count", "rpe"] as const satisfies readonly F
 /** Whether a field takes a decimal point, which picks its keyboard: weights in fractions of a plate, RPEs in half steps. */
 export const DECIMAL: Record<Field, boolean> = { weightKg: true, count: false, rpe: true };
 
-type Figures = Pick<SetValues, "weightKg" | "reps" | "seconds" | "rpe">;
+export type Figures = Pick<SetValues, "weightKg" | "reps" | "seconds" | "rpe">;
 
 export const draftOf = ({ weightKg, reps, seconds, rpe }: Figures): Draft => ({
   weightKg: String(weightKg),
@@ -36,7 +36,7 @@ const figure = (text: string): number => {
 export const parseDraft = (draft: Draft, measure: Measure): Parsed => {
   const weightKg = LiftSet.shape.weightKg.safeParse(figure(draft.weightKg));
   const count = (measure === "reps" ? Reps : Seconds).safeParse(figure(draft.count));
-  const rpe = draft.rpe === "" ? null : Rpe.safeParse(figure(draft.rpe));
+  const rpe = draft.rpe.trim() === "" ? null : Rpe.safeParse(figure(draft.rpe));
   if (weightKg.success && count.success && (rpe === null || rpe.success)) {
     return {
       ok: true,
@@ -56,4 +56,16 @@ export const parseDraft = (draft: Draft, measure: Measure): Parsed => {
       ...(rpe === null || rpe.success ? [] : (["rpe"] as const)),
     ],
   };
+};
+
+/** The part of a set one field holds. */
+export const fieldOf = (field: Field, { weightKg, reps, seconds, rpe }: Figures): Partial<Figures> => {
+  switch (field) {
+    case "weightKg":
+      return { weightKg };
+    case "count":
+      return reps === null ? { seconds } : { reps };
+    case "rpe":
+      return { rpe };
+  }
 };

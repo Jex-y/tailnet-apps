@@ -11,20 +11,23 @@ written `BW+20`, and its load is that plus the workout's bodyweight, or the late
 records and tonnage are worked out on that load; a timed exercise has none of them, and reads its longest hold
 instead.
 
-- **Log**: the session under way. A new one starts from a past session's exercises or empty. Exercises done fold to a
-  line; the one being lifted is a dense table of its sets, each beside what was lifted in its place last time, with the
-  max it implies and how that compares with last session; the rest wait below. A dock above the tab bar logs each set: the
-  weight, reps and RPE are typed on the system number keyboard, which the dock rides above, typing replacing what a
-  field held, and one big button, always in the same place, or Enter, logs the set. While resting, the dock shows
-  the rest against a three-minute target and asks the last set's RPE in one tap; logging the next set skips the
-  question, and an RPE typed in with a set is never asked again. Tapping any row hands it to the dock to correct or
-  delete. A set that beats the best estimated max is marked as a record. The dock folds down to its big button when
-  there is nothing to type, or when stowed with its arrow; tapping a row unfolds it. "Log all"
-  logs the set as typed and every set after it as planned, its weight carrying down and its RPE going to each work set,
-  for an exercise logged after the fact.
-- **History**: every workout, newest first, each open to correction in the same table and dock. An exercise added to a
-  finished workout, or given another set, is laid out from last session as it would be under way, to log in a tap or
-  two.
+- **Log**: the session under way, as one ledger. A new one starts from a past session's exercises or empty. Every
+  exercise and every set is on one page: a row a set, with what was lifted in its place last time, the weight, reps
+  and RPE, the max it implies and how that compares with last session. The figures are typed where they stand on the
+  system keyboard, typing replacing what a field held; a new weight carries down to the sets still to do that shared the
+  old one. The box at the end of a row logs the set, or takes it back to one still to do; the number turns it into a
+  warm-up and back; the cross deletes it, done or not, and offers it back for eight seconds. Nothing scrolls or moves by
+  itself. The bar at the top keeps the rest since the last set, which turns blue at three minutes. An RPE is never asked
+  for, and can be typed in at any time. A set that beats the best estimated max is marked as a record. What is
+  planned or deleted among the sets still to do is kept on the device, so it outlasts the app being closed.
+- **An exercise in full**: its name in the ledger opens it over the page: its sets in a column for each of the last
+  three sessions beside today's, its trend over twelve weeks, and the weight to use for each rep count at each RPE,
+  worked out from the trend, last session or today and rounded down to the exercise's weight step. Tapping a weight plans
+  the next set at it. "Log all" logs every set still to do as it stands, its first RPE going to each work set without
+  one, for an exercise written down after the fact.
+- **History**: every workout, newest first, each open to correction in the same ledger, which then shows only what was
+  done. An exercise added to a finished workout is laid out from last session as it would be under way, to log in a tap
+  or two.
 
 A finished workout is named by Claude Haiku from what was lifted in it, a couple of minutes after it is finished, so
 sets sent just after the finish are counted; a daily sweep names any left unnamed. It needs `ANTHROPIC_API_KEY` set,

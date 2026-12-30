@@ -54,7 +54,10 @@ export const TrendChart = ({ trend, exercise, weeks, compact = false }: Props) =
           .join("")}Z`;
   const last = points.length - 1;
   const shown = active === null ? undefined : points[active];
-  const residualOf = (index: number) => fit?.residuals[index] ?? 0;
+  const residualOf = (index: number) => {
+    const point = points[index];
+    return fit === null || point === undefined ? 0 : point.maxKg - fit.at(point.x);
+  };
   const residualScale = fit === null || fit.residualSd === 0 ? 0 : 14 / (3 * fit.residualSd);
 
   const nearest = (event: PointerEvent<SVGSVGElement>) => {
@@ -143,7 +146,7 @@ export const TrendChart = ({ trend, exercise, weeks, compact = false }: Props) =
                 ±0
               </text>
               {points.map((point, index) => {
-                const size = Math.max(1, Math.abs(residualOf(index)) * residualScale);
+                const size = Math.min(16, Math.max(1, Math.abs(residualOf(index)) * residualScale));
                 return (
                   <rect
                     key={point.set.id}

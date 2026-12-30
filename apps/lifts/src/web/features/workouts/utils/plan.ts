@@ -38,18 +38,21 @@ export const lastSession = (
     exerciseId,
   ).at(-1) ?? null;
 
-/** What the lifter has said about the sets still to do: how many more than last time, and what differs. */
+/** What the lifter has said about the sets still to do: how many more than last time, what differs, what is not wanted. */
 export type Intent = {
+  /** Fewer than none for a workout that stops short of last time's sets. */
   readonly extra: number;
   /** By row, the values a set still to do was changed to. */
   readonly changes: ReadonlyMap<number, SetValues>;
+  /** The rows deleted, which are not offered again. */
+  readonly removed: ReadonlySet<number>;
 };
 
-export const NO_INTENT: Intent = { extra: 0, changes: new Map() };
+export const NO_INTENT: Intent = { extra: 0, changes: new Map(), removed: new Set() };
 
 /**
- * A line of an exercise's table: a set done, or one still to do. `previous` is the set in the same place last
- * session, to lift against.
+ * A line of an exercise's table: a set done, or one still to do. `index` is its place in the exercise, which it keeps
+ * when a row above is deleted. `previous` is the set in the same place last session, to lift against.
  */
 export type Row =
   | { readonly kind: "logged"; readonly index: number; readonly set: LoggedSet; readonly previous: LoggedSet | null }
@@ -69,10 +72,22 @@ const planned = ({ weightKg, reps, seconds, kind }: SetValues): SetValues => ({
   kind,
 });
 
+/** The sets done by the row each sits on: where it was logged, or the next free row where two were logged at one place. */
+const placedSets = (logged: readonly LoggedSet[]): Map<number, LoggedSet> => {
+  const placed = new Map<number, LoggedSet>();
+  let next = 0;
+  for (const set of logged.toSorted(byPosition)) {
+    const index = Math.max(set.position, next);
+    placed.set(index, set);
+    next = index + 1;
+  }
+  return placed;
+};
+
 /**
- * An exercise's rows in a workout under way. Sets done sit where they were logged; around them are the sets still
- * to do, which follow last session's set for set until the lifter changes one, and number at least one. Where a set
- * done moved on from last session's weight, the sets to do that shared that weight move with it. A row beyond last
+ * An exercise's rows. Sets done sit where they were logged; around them are the sets still to do, which follow last
+ * session's set for set until the lifter changes or deletes one, and are at least one to begin with. Where a set done
+ * moved on from last session's weight, the sets to do that shared that weight move with it. A row beyond last
  * session's repeats the row above it, and the first ever is `first`.
  */
 export const openRows = (
@@ -81,13 +96,8 @@ export const openRows = (
   intent: Intent,
   first: SetValues,
 ): Row[] => {
-  const placed = new Map<number, LoggedSet>();
-  let next = 0;
-  for (const set of logged.toSorted(byPosition)) {
-    const index = Math.max(set.position, next);
-    placed.set(index, set);
-    next = index + 1;
-  }
+  const placed = placedSets(logged);
+  const next = Math.max(-1, ...placed.keys()) + 1;
   const count = Math.max(next, lastTime.length + intent.extra, 1);
 
   const rows: Row[] = [];
@@ -104,7 +114,7 @@ export const openRows = (
         moved.set(was(previous), set.weightKg);
       }
       above = set;
-    } else {
+    } else if (!intent.removed.has(index)) {
       const repeat = planned(previous ?? above);
       const values =
         intent.changes.get(index) ??
@@ -116,9 +126,39 @@ export const openRows = (
   return rows;
 };
 
-/** The rows of a finished workout: the sets done, in order, each against last session's. */
-export const doneRows = (logged: readonly LoggedSet[], lastTime: readonly LoggedSet[]): Row[] =>
-  logged.toSorted(byPosition).map((set, index) => ({ kind: "logged", index, set, previous: lastTime[index] ?? null }));
+/** The intent that offers the rows up to `count` and no more, of which only those in `kept` are wanted. */
+const upTo = (count: number, kept: ReadonlySet<number>, lastTime: readonly LoggedSet[], intent: Intent): Intent => ({
+  extra: count - lastTime.length,
+  changes: new Map([...intent.changes].filter(([index]) => kept.has(index))),
+  removed: new Set(Array.from({ length: Math.max(count, 1) }, (_, index) => index).filter((index) => !kept.has(index))),
+});
+
+/** The intent of a workout that is over: just the sets done, with nothing left to do. */
+export const asLogged = (logged: readonly LoggedSet[], lastTime: readonly LoggedSet[]): Intent => {
+  const kept = new Set(placedSets(logged).keys());
+  return upTo(Math.max(-1, ...kept) + 1, kept, lastTime, NO_INTENT);
+};
+
+/** The intent after asking for one more set, below the last row there is. */
+export const withSet = (rows: readonly Row[], intent: Intent, lastTime: readonly LoggedSet[]): Intent => {
+  const added = (rows.at(-1)?.index ?? -1) + 1;
+  // A row deleted from this place was another set: the new one starts afresh.
+  const { changes } = upTo(added, new Set(rows.map((row) => row.index)), lastTime, intent);
+  return { ...upTo(added + 1, new Set([...rows.map((row) => row.index), added]), lastTime, intent), changes };
+};
+
+/** The intent after deleting a row, whether done or still to do. */
+export const withoutRow = (intent: Intent, index: number): Intent => ({
+  ...intent,
+  removed: new Set(intent.removed).add(index),
+});
+
+/** The intent after putting a row back as a set still to do with `values`. */
+export const withRow = (intent: Intent, index: number, values: SetValues): Intent => ({
+  ...intent,
+  changes: new Map(intent.changes).set(index, setValues(values)),
+  removed: new Set([...intent.removed].filter((other) => other !== index)),
+});
 
 /**
  * The intent after changing a set still to do. A changed weight, rep count or time carries down to the sets to do
@@ -151,7 +191,7 @@ export const withChange = (rows: readonly Row[], intent: Intent, index: number, 
 /**
  * The sets still to do from `index` on, logged at once with `values` for the first, as when catching up on an
  * exercise after the fact. What was typed for the first carries down as {@link withChange} carries it, and its RPE
- * goes to every work set.
+ * goes to every work set not given one of its own.
  */
 export const plannedFrom = (
   rows: readonly Row[],
@@ -161,22 +201,14 @@ export const plannedFrom = (
 ): { readonly values: SetValues; readonly position: number }[] => {
   const { weightKg, reps, seconds } = values;
   const { changes } = withChange(rows, intent, index, { weightKg, reps, seconds });
-  return rows.flatMap((row) =>
-    row.kind !== "planned" || row.index < index
-      ? []
-      : [
-          {
-            position: row.index,
-            values:
-              row.index === index
-                ? values
-                : {
-                    ...(changes.get(row.index) ?? row.values),
-                    rpe: row.values.kind === "work" && values.kind === "work" ? values.rpe : null,
-                  },
-          },
-        ],
-  );
+  return rows.flatMap((row) => {
+    if (row.kind !== "planned" || row.index < index) {
+      return [];
+    }
+    const own = changes.get(row.index) ?? row.values;
+    const rpe = own.rpe ?? (own.kind === "work" && values.kind === "work" ? values.rpe : null);
+    return [{ position: row.index, values: row.index === index ? values : { ...own, rpe } }];
+  });
 };
 
 /** Past workouts to start from: the latest of each distinct line-up of exercises, most recent first. */

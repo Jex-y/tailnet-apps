@@ -1,0 +1,636 @@
+/*
+ * The ledger: a session as one table of figures, and an exercise in full over it. Rules, not boxes, part its rows, and
+ * nothing in it is placed by script or moves when a field is tapped.
+ */
+
+/* A word that acts, without a box to make it look like more than one. */
+button.text-button {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  background: none;
+  border-color: transparent;
+  color: var(--accent);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+button.text-button.danger {
+  color: var(--error);
+}
+
+/* Edge to edge on a phone: every pixel across is a figure. */
+.session {
+  margin: -1rem -1rem 0;
+}
+
+/* Stays under the site header, or in place of it on a phone, with the names of the columns below it. */
+.session-top {
+  position: sticky;
+  top: calc(3rem + 1px + env(safe-area-inset-top));
+  z-index: 1;
+  background: var(--surface);
+}
+
+.session-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3rem;
+  padding-left: 0.75rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.session-figures {
+  display: flex;
+  gap: 1rem;
+  margin: 0 auto 0 0;
+  line-height: 1.2;
+}
+
+.session-figures dt {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.session-figures dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.session-figures .rested dd {
+  color: var(--accent);
+}
+
+/* Over the bar rather than below it, so the row that was under the thumb is still there. */
+.undo-bar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.75rem;
+  background: var(--fg);
+  color: var(--on-fg);
+  font-size: 0.875rem;
+}
+
+.undo-bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo-bar button {
+  height: 100%;
+  padding-inline: 1.25rem;
+  background: none;
+  border: none;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.session-title {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.125rem;
+}
+
+.session-title span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.records-made {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.records-made li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+  padding-inline: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.exercise-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.375rem;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.exercise-row h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+button.exercise-name {
+  justify-content: flex-start;
+  width: 100%;
+  height: 2.375rem;
+  padding: 0 0 0 0.75rem;
+  background: none;
+  border: none;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+/* Inline, so that a long name can be cut short with an ellipsis. */
+.exercise-name:not([hidden]) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exercise-row .text-button {
+  height: 100%;
+  min-height: 0;
+}
+
+.exercise-row .text-button.danger {
+  padding-right: 0;
+}
+
+.standing {
+  flex: none;
+  font-size: 0.75rem;
+}
+
+.sparkline {
+  flex: none;
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.entry-note {
+  overflow: hidden;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What is said of a session or an exercise, a line each. */
+.fields {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.fields label {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 2.5rem;
+  padding-left: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.fields input,
+.fields textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--fg);
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.fields input:focus,
+.fields textarea:focus {
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+/* What to put on the bar, for each rep count at each RPE. */
+.loads {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.75rem;
+}
+
+.loads th {
+  height: 1.375rem;
+  padding: 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+.loads tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.loads td {
+  height: 2.25rem;
+  padding: 0;
+}
+
+.loads button {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: var(--figure-font);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.loads button:disabled {
+  opacity: 1;
+}
+
+.loads button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+/* The sets. */
+
+.set-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Delete, number, last time, kilograms, reps, RPE, estimated max, change on last session, log. */
+.set-row {
+  display: grid;
+  grid-template-columns: 1.875rem 1.75rem 3.25rem minmax(0, 1fr) 2.5rem 2.625rem 3rem 2.875rem 2.75rem;
+  align-items: center;
+  height: 2.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+/* Delete, number, a column for each past session, kilograms, reps, RPE, log. */
+.matrix .set-row {
+  grid-template-columns: 1.875rem 1.75rem repeat(var(--past), 3.25rem) minmax(0, 1fr) 2.375rem 2.375rem 2.75rem;
+}
+
+.set-row.caption {
+  height: 1.375rem;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.set-row.done {
+  background: #f4f5f7;
+}
+
+.set-row.next {
+  background: #e9eefd;
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.set-row button {
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.set-delete {
+  color: var(--muted);
+}
+
+.set-delete .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.set-row .set-number {
+  color: var(--muted);
+  font-family: var(--figure-font);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.set-row > :nth-child(2),
+.set-row > :nth-child(3) {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.set-past {
+  display: grid;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.matrix .caption > span:not(:nth-last-child(-n + 4)) {
+  text-align: left;
+}
+
+.set-figure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* 16px, so iOS does not zoom the page in when a field is tapped. */
+.set-figure input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: var(--figure-font);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.set-figure input:focus {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.set-figure input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--error);
+  color: var(--error);
+}
+
+.set-row.warmup .set-figure input {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.set-unit {
+  position: absolute;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  pointer-events: none;
+}
+
+.weightKg .set-unit {
+  left: 0;
+}
+
+.count .set-unit {
+  right: 0;
+}
+
+.set-max,
+.set-change {
+  font-size: 0.75rem;
+}
+
+.set-change.up {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  background: var(--surface);
+  border: 1.5px solid #8a909c;
+  border-radius: 4px;
+}
+
+.done .tick {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tick .icon {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 3;
+}
+
+button.add-exercise {
+  justify-content: flex-start;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+/* One exercise in full, over the ledger. */
+
+.sheet.detail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+}
+
+.detail-body {
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  outline: none;
+}
+
+.detail .session-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-sizing: content-box;
+  padding-top: env(safe-area-inset-top);
+}
+
+.detail .undo-bar {
+  padding-top: env(safe-area-inset-top);
+}
+
+.detail-title,
+.detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+}
+
+.detail-title a {
+  flex: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detail-heading {
+  flex-wrap: wrap;
+  row-gap: 0;
+  font-size: 0.75rem;
+}
+
+.detail-heading h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.matrix {
+  border-top: 1px solid var(--border);
+}
+
+.set-row.total {
+  height: 1.75rem;
+  background: var(--surface-2);
+  font-size: 0.6875rem;
+}
+
+.set-row.total > :first-child {
+  grid-column: span 2;
+  padding-left: 0.75rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.set-row.total > span {
+  text-align: left;
+}
+
+.set-row.total strong {
+  grid-column: -5 / -1;
+  padding-left: 0.5rem;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-block .chart {
+  margin-right: 0.25rem;
+}
+
+.detail-block + .detail-block {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.bases {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bases label {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bases label:has(input:checked) {
+  color: var(--fg);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bases label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+/* In a session's own bar, which on a phone stands in for the header this otherwise sits in. */
+.sync.compact {
+  display: none;
+  gap: 0.3rem;
+  margin: 0;
+  line-height: 1.15;
+}
+
+@media (max-width: 40rem) {
+  .session {
+    margin: -1rem -0.75rem 0;
+  }
+
+  /* While a session is under way its bar is the header, so the sets have the screen. */
+  body:has(.session.under-way) .site-header {
+    display: none;
+  }
+
+  .session.under-way .session-top {
+    top: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .detail .sync.compact,
+  .session.under-way .sync.compact {
+    display: inline-flex;
+  }
+}
+
+/* The narrowest phones give up the estimated max; the change on last session stays. */
+@media (max-width: 22.5rem) {
+  .session-figures {
+    gap: 0.6rem;
+  }
+
+  .set-row {
+    grid-template-columns: 1.625rem 1.5rem 2.875rem minmax(0, 1fr) 2.125rem 2.25rem 2.625rem 2.5rem;
+  }
+
+  .set-row .set-max,
+  .session-top .caption > :nth-child(7) {
+    display: none;
+  }
+
+  .matrix .set-row {
+    grid-template-columns: 1.5rem 1.5rem repeat(var(--past), 2.75rem) minmax(0, 1fr) 1.875rem 2rem 2.25rem;
+  }
+
+  /* Three past sessions are one too many here, so the oldest goes. */
+  .matrix.full .set-row {
+    grid-template-columns: 1.5rem 1.5rem repeat(2, 2.75rem) minmax(0, 1fr) 1.875rem 2rem 2.25rem;
+  }
+
+  .matrix.full .set-row:not(.total) > :nth-child(3),
+  .matrix.full .set-row.total > :nth-child(2) {
+    display: none;
+  }
+
+  .loads button {
+    font-size: 0.6875rem;
+    letter-spacing: -0.05em;
+  }
+}

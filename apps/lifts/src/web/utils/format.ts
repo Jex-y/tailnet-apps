@@ -20,6 +20,9 @@ export const formatDay = (date: string, today = localToday()): string => {
   return date.slice(0, 4) === today.slice(0, 4) ? day : `${day} ${parts.get("year")}`;
 };
 
+/** A training day as a column heading, `23/12`. */
+export const formatShortDay = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
 /** To the nearest tenth, without a trailing zero, thousands marked. */
 export const formatKg = (kg: number): string => kg.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 
